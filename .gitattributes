@@ -1,0 +1,2 @@
+# Windows' git would change the line endings, and then bash can't run the script in WSL
+* text=auto eol=lf

@@ -1,0 +1,18 @@
+Hacking Lab
+Copyright 2026 Cody Zacharias
+https://github.com/haccer/hacking-lab
+
+Made for the Xen Cyber Academy
+https://xen.world/academy
+
+Athenas Hacking Lab
+https://github.com/edubrunaldi/athenas-hacking-lab
+
+Changes from Hacking Lab: ported to Arch Linux and Athena OS, with packages from pacman and
+the BlackArch repository. The desktop, theme, wallpaper, menu and app changes were removed,
+and the AI picks are Pi, Claude Code and Codex.
+
+"Xen", "Xen Cyber Academy" and the Xen logo are names and marks of Xen LLC.
+
+The tools that setup.sh installs aren't part of this repo. Each one is
+downloaded from its own makers and has its own license.

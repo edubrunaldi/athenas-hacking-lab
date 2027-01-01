@@ -1,0 +1,55 @@
+name: Something broke
+description: The setup failed, or a tool it installed doesn't start.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Run `athena-lab upgrade` first. It retries what failed, and that's often enough.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you run, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: What does the status say?
+      description: Paste what `bash setup.sh --status` prints.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: The log of what failed
+      description: Each step has its own log in `~/.athena-lab/logs` or `/var/log/athena-lab`. Paste the last 30 lines or so.
+      render: text
+  - type: dropdown
+    id: cpu
+    attributes:
+      label: Which CPU?
+      options:
+        - ARM64 (Apple Silicon and others)
+        - Intel or AMD
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Which setup?
+      options:
+        - Auto
+        - Advanced
+        - Extra
+    validations:
+      required: true
+  - type: input
+    id: vm
+    attributes:
+      label: Which system?
+      placeholder: Athena OS, Arch Linux, CachyOS
+    validations:
+      required: true

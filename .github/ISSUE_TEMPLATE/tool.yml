@@ -1,0 +1,32 @@
+name: Suggest a tool
+description: Something the lab should have.
+labels: [enhancement]
+body:
+  - type: input
+    id: link
+    attributes:
+      label: Link to the tool
+      placeholder: https://github.com/...
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What does it do that the list doesn't?
+      description: If the list already has something close, say why this one is better.
+    validations:
+      required: true
+  - type: textarea
+    id: used
+    attributes:
+      label: How have you used it?
+      description: A real example helps more than a feature list. Leave out client details.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Check what's true
+      options:
+        - label: It's free to use
+        - label: It works on Arch Linux or Athena OS
+        - label: It works on both Intel and ARM64
+        - label: I made it, or I work with the people who did
