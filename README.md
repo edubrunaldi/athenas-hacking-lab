@@ -257,7 +257,7 @@ Areas match the ones in the setup screen. Tools with an empty `From` note that o
 
 | Tool | What it does | From |
 | --- | --- | --- |
-| Foundry | Builds, tests and forks contracts. | pacman: foundry |
+| Foundry | Builds, tests and forks contracts. | its makers |
 | Slither | Checks Solidity and Vyper code for known problems. | its makers |
 | heimdall-rs | Decompiles contracts that have no published source. | its makers |
 | DeFiHackLabs | Real DeFi hacks, rebuilt in Foundry so you can run and study them. | its makers |

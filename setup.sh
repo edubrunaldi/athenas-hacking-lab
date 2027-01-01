@@ -120,7 +120,7 @@ Passwords and Wordlists|seclists|SecLists|open /usr/share/seclists|Wordlists for
 Passwords and Wordlists|assetnote|Assetnote wordlists|open ~/wordlists/assetnote|Web wordlists for dirsearch and ffuf.|
 Passwords and Wordlists|payloadsallthethings|PayloadsAllTheThings|open /usr/share/payloadsallthethings|Payloads and bypasses for every web bug class.|payloadsallthethings
 Internal Networks|wireshark|Wireshark|app wireshark|Shows the traffic on your network, packet by packet.|wireshark-qt
-Internal Networks|impacket|Impacket|help impacket-secretsdump -h|Python scripts for working with Windows protocols.|impacket-ba
+Internal Networks|impacket|Impacket|help secretsdump.py -h|Python scripts for working with Windows protocols.|impacket-ba
 Internal Networks|netexec|NetExec|help nxc -h|Tests credentials and lists shares across many hosts.|netexec
 Internal Networks|bloodhound|BloodHound CE|run bloodhound|Draws the paths from the user you have to Domain Admin.|
 Internal Networks|evil-winrm|Evil-WinRM|help evil-winrm -h|Gives you a Windows shell when you have a password or hash.|evil-winrm
@@ -132,7 +132,7 @@ Internal Networks|krbrelayx|krbrelayx|help krbrelayx --help|Relays Kerberos logi
 Internal Networks|manspider|MANSPIDER|help manspider --help|Searches file shares across a network for passwords and other sensitive data.|
 Internal Networks|sccmhunter|SCCMHunter|help sccmhunter --help|Finds and attacks SCCM, which companies use to manage their Windows machines.|sccmhunter
 Internal Networks|ligolo-ng|ligolo-ng|help ligolo-ng-proxy -h|Reaches networks behind a machine you've compromised, like a VPN.|ligolo-ng
-Internal Networks|freerdp|FreeRDP|help xfreerdp -h|Remote desktop into Windows machines.|freerdp
+Internal Networks|freerdp|FreeRDP|help xfreerdp3 -h|Remote desktop into Windows machines.|freerdp
 Internal Networks|smbclient|smbclient|help smbclient --help|Browses Windows file shares.|smbclient
 Internal Networks|proxychains|ProxyChains|help proxychains4 -h|Sends any tool through a proxy or a machine you've compromised.|proxychains-ng
 Internal Networks|socat|socat|help socat -h|Connects and forwards almost anything.|socat
@@ -149,7 +149,7 @@ Reversing and Mobile|mobsf|MobSF|run mobsf|Scans Android and iOS apps and report
 Reversing and Mobile|frida|Frida|help frida --help|Changes how an app behaves while it runs.|
 Reversing and Mobile|frida-scripts|Frida interception scripts|open ~/tools/frida-interception-and-unpinning|Ready-made Frida scripts that get past certificate pinning.|
 Reversing and Mobile|objection|Objection|help objection --help|Explores and tests mobile apps from your terminal, built on Frida.|objection
-Smart Contracts|foundry|Foundry|help forge --help|Builds, tests and forks contracts.|foundry
+Smart Contracts|foundry|Foundry|help forge --help|Builds, tests and forks contracts.|
 Smart Contracts|slither|Slither|help slither --help|Checks Solidity and Vyper code for known problems.|
 Smart Contracts|heimdall|heimdall-rs|help heimdall --help|Decompiles contracts that have no published source.|
 Smart Contracts|defihacklabs|DeFiHackLabs|open ~/tools/DeFiHackLabs|Real DeFi hacks, rebuilt in Foundry so you can run and study them.|
@@ -219,11 +219,15 @@ case $(uname -m) in
 esac
 
 # What this runs on. It's for Arch Linux and the systems built on it, like Athena OS.
+# Athena OS's os-release has ID=athena and no ID_LIKE, so the name is checked too, and pacman is the last sign.
 read_system() {
   local ID= ID_LIKE= NAME=Linux PRETTY_NAME=
   . /etc/os-release
-  DISTRO=$ID OS=${NAME%% GNU/Linux*} OS_FULL=${PRETTY_NAME:-$NAME}
-  case " $ID $ID_LIKE " in *" arch "*) BASE=arch ;; *) BASE= ;; esac
+  DISTRO=$ID OS_LIKE=$ID_LIKE OS=${NAME%% GNU/Linux*} OS_FULL=${PRETTY_NAME:-$NAME}
+  case " $ID $ID_LIKE " in
+    *" arch "*|*" athena "*|*" archlinux "*) BASE=arch ;;
+    *) if [ -e /etc/pacman.conf ] && command -v pacman > /dev/null; then BASE=arch; fi ;;
+  esac
 }
 read_system
 MEMORY=$(awk '/^(MemTotal|SwapTotal):/ {s += $2} END {print int(s / 1024)}' /proc/meminfo)      # with swap, in MB
@@ -276,7 +280,7 @@ PY
 }
 
 check_machine() {
-  [ -n "$BASE" ] || { echo "This is for Arch Linux and systems built on it, like Athena OS. It doesn't support $OS_FULL."; exit 1; }
+  [ -n "$BASE" ] || { echo "This is for Arch Linux and systems built on it, like Athena OS. It doesn't support $OS_FULL (ID=$DISTRO, ID_LIKE=${OS_LIKE:-none})."; exit 1; }
 }
 
 check_ready() {   # what has to be right before a first install, with how to fix it
@@ -342,11 +346,17 @@ wanted_pkgs() {  # the pacman packages of the tools that were picked
 
 ensure_blackarch() {   # Athena OS has the repository already. On plain Arch this adds it the way BlackArch says to.
   pacman -Sl blackarch 2>/dev/null | grep -q '^blackarch ' && return 0
-  say "Adding the BlackArch repository"
-  local t; t=$(mktemp)
-  curl -fsSL https://blackarch.org/strap.sh -o "$t" && bash "$t"
-  rm -f "$t"
+  if ! grep -q '^\[blackarch\]' /etc/pacman.conf 2>/dev/null; then      # Athena OS has the section already, so it isn't touched
+    say "Adding the BlackArch repository"
+    local t; t=$(mktemp)
+    curl -fsSL https://blackarch.org/strap.sh -o "$t" && bash "$t"
+    rm -f "$t"
+    pacman -Syy --noconfirm --noprogressbar > /dev/null 2>&1 || true
+  fi
   # The one mirror strap.sh turns on can be slow or down, so blackarch.org's own copy goes first when nothing syncs
+  if ! pacman -Sl blackarch 2>/dev/null | grep -q '^blackarch '; then
+    pacman -Syy --noconfirm --noprogressbar > /dev/null 2>&1 || true
+  fi
   if ! pacman -Sl blackarch 2>/dev/null | grep -q '^blackarch '; then
     local m=/etc/pacman.d/blackarch-mirrorlist
     if [ -e "$m" ] && ! grep -q '^Server = https://blackarch.org/' "$m"; then
@@ -373,14 +383,20 @@ system_part() {
   local pkgs="base-devel git curl wget jq unzip zip 7zip xz python python-pip python-pipx python-setuptools
     openssl zlib gmp libpcap bzip2 libffi krb5 readline libyaml icu capstone pkgconf cmake ninja
     tmux socat bubblewrap glibc"
-  want_any burp ghidra jadx ysoserial && pkgs="$pkgs jre-openjdk"
-  want ysoserial && pkgs="$pkgs jre8-openjdk"
+  # Java: only when nothing here provides it. jre-openjdk and jdk-openjdk are in conflict, so the check comes first.
+  want_any burp ghidra jadx ysoserial && { pacman -T 'java-runtime>=17' &>/dev/null || pkgs="$pkgs jre-openjdk"; }
+  want ysoserial && { pacman -T 'java-runtime=8' &>/dev/null || pkgs="$pkgs jre8-openjdk"; }
   want pwndbg && pkgs="$pkgs gdb"
   want pphack && pkgs="$pkgs chromium"
   want phpggc && pkgs="$pkgs php"
   want hashcat && pkgs="$pkgs pocl"
   want_any juice-shop bloodhound mobsf && pkgs="$pkgs docker docker-compose docker-buildx"
   pkgs="$pkgs $(wanted_pkgs | sort -u) $EXTRA"
+  # The Arch impacket package has no scripts, so BlackArch's impacket-ba goes in instead. It provides impacket.
+  if want impacket && pacman -Q impacket &>/dev/null && ! pacman -Q impacket-ba &>/dev/null; then
+    say "Replacing impacket with BlackArch's impacket-ba"
+    pacman -R --noconfirm impacket || pacman -Rdd --noconfirm impacket || true
+  fi
   if pkg_install $pkgs; then echo "OK system-packages" >> $SYS/status
   else echo "FAILED system-packages" >> $SYS/status; fi
   # Wireshark's package lets the "wireshark" group capture traffic without root
@@ -532,6 +548,12 @@ rust_tool() {                                     # rust_tool OWNER/REPO PACKAGE
   "$f" -y -q --profile minimal --no-modify-path
   "$CARGO_HOME/bin/cargo" install -q --locked --root "$CACHE/out" --git "$GH/$1" "$2"
   install -m 755 "$CACHE"/out/bin/* "$BIN/"; echo "$v" > "$STATE/versions/$2"
+}
+foundry() {   # Foundry's own installer, which puts forge, cast, anvil and chisel in ~/.foundry/bin
+  mkdir -p "$HOME/.foundry/bin"
+  wget -nv -O "$HOME/.foundry/bin/foundryup" https://raw.githubusercontent.com/foundry-rs/foundry/HEAD/foundryup/foundryup
+  chmod +x "$HOME/.foundry/bin/foundryup"; "$HOME/.foundry/bin/foundryup"
+  local b; for b in forge cast anvil chisel foundryup; do ln -sf "$HOME/.foundry/bin/$b" "$BIN/$b"; done
 }
 node_() {   # for promptfoo: the system's Node can be too old, so this gets the official one, in a folder of its own
   local d=$HOME/.local/node sha file t; t=$(mktemp -d "$STATE/tmp/node.XXXX")
@@ -688,6 +710,8 @@ shell_path() {
   for rc in "$HOME/.bashrc" "$HOME/.profile"; do
     [ ! -e "$rc" ] || grep -q '# athena-lab' "$rc" || printf '\n# athena-lab\n%s\n' "$line" >> "$rc"
   done
+  # Some tools install commands somewhere the shell doesn't look
+  want exiftool && [ -x /usr/bin/vendor_perl/exiftool ] && ln -sf /usr/bin/vendor_perl/exiftool "$BIN/exiftool"
   # Some of its payloads can't be built on a newer Java, so this one tool uses Java 8
   want ysoserial && launcher ysoserial 'for j in /usr/lib/jvm/java-8-openjdk/jre/bin/java /usr/lib/jvm/java-8-openjdk/bin/java; do [ -x "$j" ] && exec "$j" -jar /usr/share/ysoserial/ysoserial-all.jar "$@"; done
 echo "ysoserial needs Java 8, and it is not installed. To try again: athena-lab upgrade" >&2; exit 127'
@@ -718,6 +742,7 @@ user_part() {
     bg safe-chain   safe_chain
     want_go           && bg go go_
     want titus        && bg titus titus
+    want foundry      && bg foundry foundry
     want cyberchef    && bg cyberchef release cyberchef gchq/CyberChef "\.zip$" cyberchef_
     want pphack       && bg pphack release pphack edoardottt/pphack "^pphack_[0-9.]+_linux_$GOARCH\.zip$" bins pphack
     want sj           && bg sj release sj BishopFox/sj "^sj_Linux_$UARCH\.tar\.gz$" bins sj
@@ -975,7 +1000,7 @@ GROUPS = [
     ("Cloud", "cloudfox:6"),
     ("Computers", "lse defihacklabs:3"),
     ("Apps and phones", "pwndbg frida-tools:5 frida-scripts:5 hermes-dec blutter"),
-    ("Crypto", "slither-analyzer:11 heimdall:110"),
+    ("Crypto", "foundry:20 slither-analyzer:11 heimdall:110"),
     ("AI", "pi:14 claude-code:20 codex:20 node:6 promptfoo:45 ghidra-mcp:8 fourfold cloudflare-audit"),
     ("Lists", "assetnote:17 nuclei-templates:9 cyberchef"),
 ]
