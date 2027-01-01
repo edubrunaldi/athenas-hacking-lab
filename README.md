@@ -1,4 +1,4 @@
-![Hacking Lab, in ANSI block art, next to an old monitor with a skull on the screen](assets/banner.png)
+![Athenas Hacking Lab, in block letters, next to a CRT monitor with Athena's owl on its screen](assets/banner.png)
 
 [![Arch Linux](https://img.shields.io/badge/Arch_Linux-1793D1?style=for-the-badge&labelColor=000000&logo=archlinux&logoColor=1793D1)](#requirements) [![Athena OS](https://img.shields.io/badge/Athena_OS-%2B_BlackArch-6C2BD9?style=for-the-badge&labelColor=000000)](#requirements) [![Works on Intel and ARM64](https://img.shields.io/badge/CPU-Intel_%2B_ARM64-0000AA?style=for-the-badge&labelColor=000000)](#requirements) [![Setup: one command](https://img.shields.io/badge/Setup-One_command-AA0000?style=for-the-badge&labelColor=000000)](#with-the-script-recommended) [![Apache 2.0 license](https://img.shields.io/badge/License-Apache_2.0-555555?style=for-the-badge&labelColor=000000)](LICENSE)
 
