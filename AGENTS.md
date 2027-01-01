@@ -14,7 +14,7 @@ If the user already told you the answer, don't ask that question. The setup scre
 
 - **Auto (recommended):** every tool in the lab, or the areas they choose, plus the AI agents they want: `pi`, `claude-code` and/or `codex`. This is the same as the original hacking-lab's simple questions.
 - **Advanced:** they pick each tool, area by area. Use `--with` with the areas or tools they name.
-- **Extra:** packages from the BlackArch repository that aren't in the lab's list, and the AI add-ons. Use `--extra` with package names.
+- **Extra:** packages from the BlackArch repository, by area (its groups: web, recon, scanner, exploit, fuzzing, ...) or by search, plus the AI add-ons. Use `--extra` with package names.
 
 Their answers become options for `setup.sh`:
 
@@ -98,7 +98,8 @@ Never restore, overwrite or delete a snapshot, or stop or delete a VM, unless th
 
 - **Where packages come from:** `catalog` in `setup.sh` is the list: area, key, name, what it opens, description, and the pacman package. A package name in the last column is installed with `pacman -S` in `system_part`. An empty one means the tool is installed in `user_part`, by its own function (release, Go, pipx, venv, clone). `wanted_pkgs` builds the pacman list from the tools that were picked.
 - **BlackArch:** Athena OS has the `[blackarch]` repository in `/etc/pacman.conf` already. On plain Arch, `ensure_blackarch` runs BlackArch's own `strap.sh`, and if the one mirror it turns on doesn't answer, puts `https://blackarch.org/blackarch/$repo/os/$arch` first in `/etc/pacman.d/blackarch-mirrorlist`. Don't install BlackArch packages any other way.
-- **Extra packages:** `--extra` names go in `~/.athena-lab/extra` and are installed with `pacman -S` next to the lab's own. They are from the BlackArch repository.
+- **Extra packages:** `--extra` names go in `~/.athena-lab/extra` and are installed with `pacman -S` next to the lab's own. They are from the BlackArch repository. A name that is already one of the lab's own pacman packages is picked as that tool instead, so `extra` never holds a package the lab installs itself.
+- **BlackArch's areas in the Extra screen:** `blackarch_index` reads the repository's groups from `pacman -Sgg`, or from `blackarch.db` on BlackArch's download page when the repository isn't set up yet. `blackarch_cats` turns them into the area bar (`blackarch-webapp` is shown as `web`).
 - **Unsupported systems:** if the script says the system isn't Arch-based, stop and tell the user. Don't get around the check.
 - **Where tools come from:** each one is installed from `pacman` when a package exists. When no repository has it, it's installed the way its makers say to, at its newest version: `release` for a GitHub release, `go_tool` for Go, `pip_tool` / `pip_repo` for PyPI and Python repos, `venv_tool` for Python tools that need their own environment, `rust_tool` for heimdall-rs, `clone` for a whole repo.
 - **Things the packages don't cover:** `titus` keeps its own download because its Burp extension (`~/tools/titus/titus-burp.jar`) isn't in the BlackArch package. `ysoserial` comes from the Arch package, and the `ysoserial` command runs it on Java 8 (`jre8-openjdk`), because some of its payloads don't work on a newer Java. `pwndbg` comes from pacman and is loaded from `~/.gdbinit`.

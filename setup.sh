@@ -27,7 +27,7 @@
 #   all is every lab tool. The AI agents are their own pack, ai, so all leaves them out.
 #
 #   --extra adds packages from the BlackArch repository that the lab doesn't install itself. The interactive
-#   screen has a search box for the same list, and for the AI add-ons (promptfoo, Ghidra MCP, fourfold and more).
+#   screen has a search box and BlackArch's areas (web, recon, exploitation...) for the same list, and the AI add-ons.
 #
 # The tools come from pacman: the Arch repositories and BlackArch, which Athena OS already has. On plain Arch the
 # script adds BlackArch the way its makers say to. Tools that aren't packaged are installed the way their makers say.
@@ -202,9 +202,13 @@ pick() {  # pick NAME,NAME...   adds packs or single tools to what's already pic
     done
   done
 }
-add_extra() {  # add_extra PKG,PKG...   BlackArch packages to install too
-  local n
-  for n in ${1//,/ }; do case " $EXTRA " in *" $n "*) ;; *) EXTRA="${EXTRA:+$EXTRA }$n" ;; esac; done
+add_extra() {  # add_extra PKG,PKG...   BlackArch packages to install too. The lab's own tools are picked as tools.
+  local n k
+  for n in ${1//,/ }; do
+    k=$(catalog | awk -F'|' -v p="$n" '$6 == p { print $2; exit }')
+    if [ -n "$k" ]; then case " $PICKS " in *" $k "*) ;; *) PICKS="${PICKS:+$PICKS }$k" ;; esac
+    else case " $EXTRA " in *" $n "*) ;; *) EXTRA="${EXTRA:+$EXTRA }$n" ;; esac; fi
+  done
 }
 
 [ "$(uname -s)" = Linux ] || { echo "Run this on Linux. It can't set up $(uname -s) itself."; exit 1; }
@@ -1074,28 +1078,66 @@ for r in CAT:
     elif r["area"] not in AREAS: AREAS.append(r["area"])
 def keys_of(area): return [r["key"] for r in CAT if r["area"] == area]
 
+LAB_BY_PKG = {r["pkg"]: r["key"] for r in CAT if r["pkg"]}    # a BlackArch package that is already one of the lab's tools
+
 _blackarch = None
-def blackarch_pkgs():
+def blackarch_index():
+    """{package: [groups]} for the BlackArch repository, from pacman or from its own database."""
     global _blackarch
     if _blackarch is not None: return _blackarch
-    names = set()
+    idx = {}
     try:
-        out = subprocess.run(["pacman", "-Sl", "blackarch"], capture_output=True, text=True, timeout=30)
+        out = subprocess.run(["pacman", "-Sgg"], capture_output=True, text=True, timeout=60)
         if out.returncode == 0:
             for line in out.stdout.splitlines():
                 p = line.split()
-                if len(p) >= 2 and p[0] == "blackarch": names.add(p[1])
+                if len(p) >= 2 and (p[0] == "blackarch" or p[0].startswith("blackarch-")):
+                    idx.setdefault(p[1], []).append(p[0])
     except (OSError, subprocess.SubprocessError): pass
-    if not names:      # the repository isn't set up yet, so read its package list from BlackArch's download page
+    if not idx:      # the repository isn't set up yet, so read its package list from BlackArch's download page
         try:
             data = urllib.request.urlopen("https://blackarch.org/blackarch/blackarch/os/x86_64/blackarch.db", timeout=60).read()
             with tarfile.open(fileobj=io.BytesIO(data)) as t:
-                for m in t.getnames():
-                    top_ = m.strip("/").split("/")[0]
-                    if top_ and top_ != "." and not top_.startswith("."): names.add(top_.rsplit("-", 2)[0])
+                for m in t.getmembers():
+                    if not m.isfile(): continue
+                    parts_ = m.name.strip("/").split("/")
+                    if parts_[-1] != "desc": continue
+                    lines = t.extractfile(m).read().decode(errors="replace").splitlines()
+                    name = lines[lines.index("%NAME%") + 1].strip() if "%NAME%" in lines else parts_[0].rsplit("-", 2)[0]
+                    groups_ = []
+                    if "%GROUPS%" in lines:
+                        i = lines.index("%GROUPS%") + 1
+                        while i < len(lines) and lines[i].strip(): groups_.append(lines[i].strip()); i += 1
+                    idx[name] = groups_
         except Exception: pass
-    _blackarch = sorted(names)
+    _blackarch = idx
     return _blackarch
+
+CHIP = {"webapp": "web", "exploitation": "exploit", "cracker": "cracking", "defensive": "defense",
+        "code-audit": "code audit", "anti-forensic": "anti forensic", "threat-model": "threat model"}
+_cats = None
+def blackarch_cats():
+    """[(name, packages)]: ("all", everything) first, then BlackArch's groups, biggest first."""
+    global _cats
+    if _cats is not None: return _cats
+    idx = blackarch_index()
+    by = {}
+    for pkg, groups_ in idx.items():
+        for g in groups_:
+            if g.startswith("blackarch-") and g[10:] != "reocn": by.setdefault(g[10:], set()).add(pkg)
+    out = sorted(by.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    _cats = [("all", set(idx))] + out
+    return _cats
+
+def chip_bar(cats, cat_i, W):
+    labels = [("all" if n == "all" else CHIP.get(n, n)) + f" {len(s)}" for n, s in cats]
+    room = max(12, W - 8)
+    start = 0
+    while start < cat_i and len("  ".join(labels[start:cat_i + 1])) > room: start += 1
+    end = cat_i + 1
+    while end < len(labels) and len("  ".join(labels[start:end + 1])) <= room: end += 1
+    parts = [(sgr(blend(0.35), True) + "[" + labels[i] + "]" + "\033[0m" if i == cat_i else text(labels[i], SOFT)) for i in range(start, end)]
+    return (" ‹ " if start else "   ") + "  ".join(parts) + (" ›" if end < len(labels) else "")
 
 def draw_choices(w, W, h, t, q, items, at, note):
     body = []
@@ -1141,17 +1183,20 @@ def draw_adv_list(w, W, h, t, q, items, picked, at, note):
     rows = top(w, t, min(1, t / 0.9), h=min(8, max(2, h - 20))) + [""] + body + ["", "  " + text(note[:W], FAINT)]
     return rows
 
-def draw_extra(w, W, h, t, query, results, picked, extra, at, note):
+def draw_extra(w, W, h, t, query, cats, cat_i, results, picked, extra, at, note, total):
     on = f"{len(picked)} picked, {len(extra)} extra" if picked or extra else ""
-    box = "  " + text("Search: ", SOFT) + text(query or "", WHITE, True) + text("▏", FAINT)
-    body = ["  " + pad(text("Extra packages from BlackArch, and the AI add-ons", WHITE, True), W - 24) + text("%20s" % on, SOFT), "", box, ""]
-    room = max(3, h - 17); show = min(len(results), room)
+    box = "  " + text("Search: ", SOFT) + text(query or "", WHITE, True) + text("▏", FAINT) + text("   %s of %d" % (len(results), total), FAINT)
+    body = ["  " + pad(text("Extra packages from BlackArch, and the AI add-ons", WHITE, True), W - 24) + text("%20s" % on, SOFT),
+            "", "  " + chip_bar(cats, cat_i, W), "", box, ""]
+    room = max(3, h - 18); show = min(len(results), room)
     first = min(max(0, at - show + 1), max(0, len(results) - show))
     for i, (kind, key, name, about) in list(enumerate(results))[first:first + show]:
         me = i == at; c = blend(i / max(len(results) - 1, 1) * 0.8)
-        is_on = key in picked if kind == "addon" else key in extra
-        body.append("  " + sgr(c) + ("▌ " if me else "  ") + (sgr(c) + "● " if is_on else text("○ ", FAINT)) + pad(text(name, WHITE if me or is_on else SOFT, me), 28) + text(about[:W - 34], SOFT if me else FAINT))
-    if not results: body.append("  " + text("Nothing matches. Type to search BlackArch's packages." if query else "No packages listed yet.", FAINT))
+        is_on = key in picked if kind == "addon" else (LAB_BY_PKG[key] in picked if key in LAB_BY_PKG else key in extra)
+        col = GOOD if about == "lab" else (SOFT if me else FAINT)
+        body.append("  " + sgr(c) + ("▌ " if me else "  ") + (sgr(c) + "● " if is_on else text("○ ", FAINT)) + pad(text(name, WHITE if me or is_on else SOFT, me), 28) + text(about[:W - 34], col))
+    if not results:
+        body.append("  " + text("Nothing matches. Delete some letters, or try another area." if query else "No packages here.", FAINT))
     return top(w, t, min(1, t / 0.9), h=min(8, max(2, h - 20))) + [""] + body + ["", "  " + text(note[:W], FAINT)]
 
 
@@ -1159,7 +1204,7 @@ def ask():
     picked = {k for k in PICKS if k}
     extra = {k for k in EXTRA if k}
     page, at, came = "mode", 0, "mode"
-    query, adv_area, adv_at = "", AREAS[0] if AREAS else "", 0
+    query, adv_area, adv_at, cat_i, cats = "", AREAS[0] if AREAS else "", 0, 0, None
     t0 = time.time()
     def area_on(a): return all(k in picked for k in keys_of(a))
     def area_some(a): return any(k in picked for k in keys_of(a))
@@ -1190,23 +1235,34 @@ def ask():
                 items = [r for r in CAT if r["area"] == adv_area]
                 rows = draw_adv_list(w, W, h, t, adv_area, items, picked, at, "↑ ↓ to move   Space to pick   Enter on All/None applies   Esc goes back")
             elif page == "extra_offer":
-                items = [("No", "Just the lab's tools."), ("Yes, search packages", "Open the BlackArch package list and the AI add-ons.")]
+                items = [("No", "Just the lab's tools."), ("Yes, search packages", "Browse BlackArch's areas, its package list and the AI add-ons.")]
                 rows = draw_choices(w, W, h, t, "Add extra packages?", items, at, "↑ ↓ to move   Enter to pick   Esc to go back")
             elif page == "extra":
-                q = query.lower()
-                results = [(("addon", r["key"], r["name"], r["desc"]) if q in (r["name"] + r["desc"]).lower() else None) for r in ADDONS]
-                results = [r for r in results if r]
-                results += [("pkg", p, p, "BlackArch") for p in blackarch_pkgs() if q in p.lower()]
-                rows = draw_extra(w, W, h, t, query, results, picked, extra, at, "Type to search   Space to pick   Enter when you're done   Esc to go back")
+                if cats is None: cats = blackarch_cats()
+                pool = cats[cat_i][1]; q = query.lower(); idx_ = blackarch_index()
+                results = []
+                if cat_i == 0:      # the AI add-ons are not in BlackArch's groups
+                    results = [("addon", r["key"], r["name"], r["desc"]) for r in ADDONS if q in (r["name"] + " " + r["desc"]).lower()]
+                for p in sorted(pool):
+                    if q not in p.lower(): continue
+                    if p in LAB_BY_PKG: about = "lab"
+                    else:
+                        g = [CHIP.get(x[10:], x[10:]) for x in idx_.get(p, []) if x.startswith("blackarch-")]
+                        about = ", ".join(g) or "BlackArch"
+                    results.append(("pkg", p, p, about))
+                rows = draw_extra(w, W, h, t, query, cats, cat_i, results, picked, extra, at, "Type to search   ← → change the area   Space to pick   Enter when you're done   Esc to go back", len(pool))
             s.draw(rows); k = s.key(0.07)
 
             if page == "extra":      # the search box takes the letters
-                if k in ("up", "down"):
+                if k in ("left", "right", "tab"):
+                    cat_i = (cat_i + (-1 if k == "left" else 1)) % len(cats); at = 0
+                elif k in ("up", "down"):
                     at = max(0, min(len(results) - 1, at + (1 if k == "down" else -1))) if results else 0
                 elif k == "space":
                     if results:
                         kind, key = results[at][0], results[at][1]
                         if kind == "addon": picked ^= {key}
+                        elif key in LAB_BY_PKG: picked ^= {LAB_BY_PKG[key]}
                         else: extra ^= {key}
                 elif k == "enter":
                     return picked, extra
@@ -1256,7 +1312,7 @@ def ask():
                 if page == "mode":
                     if at == 0: page, at = "auto_areas", 0
                     elif at == 1: page, at = "adv_areas", 0
-                    else: page, at, query, came = "extra", 0, "", "mode"
+                    else: page, at, query, came, cat_i = "extra", 0, "", "mode", 0
                 elif page == "auto_areas":
                     if at == 0: picked = {r["key"] for r in CAT if r["area"] not in ("AI", "AI add-ons")}; page, at = "auto_ai", 0
                     else: page, at = "areas", 0
@@ -1272,7 +1328,7 @@ def ask():
                     else: page, at = "adv_areas", max(0, AREAS.index(adv_area))
                 elif page == "extra_offer":
                     if at == 0: return picked, extra
-                    page, at, query, came = "extra", 0, "", "extra_offer"
+                    page, at, query, came, cat_i = "extra", 0, "", "extra_offer", 0
 
 
 # --- live progress -----------------------------------------------------------------------------------------------

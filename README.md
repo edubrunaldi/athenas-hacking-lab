@@ -16,6 +16,7 @@ Only the hacking and AI parts are kept: no wallpaper, theme, desktop menu or pre
 - [Install the tools](#install-the-tools)
   - [With the script (recommended)](#with-the-script-recommended)
   - [The three ways to set it up](#the-three-ways-to-set-it-up)
+  - [Extra: browsing BlackArch](#extra-browsing-blackarch)
   - [With an AI agent](#with-an-ai-agent)
   - [Update it or change it](#update-it-or-change-it)
   - [Built-in protection](#built-in-protection)
@@ -68,9 +69,25 @@ Packs are the areas: `recon`, `web`, `code`, `exploit`, `passwords`, `networks`,
 
 - **Auto** - Everything, or the areas you choose, then pick your AI agents: [Pi](https://github.com/opensec-git/Pi-Bolt), [Claude Code](https://claude.com/product/claude-code) and/or [Codex](https://github.com/openai/codex). The same as the original hacking-lab's simple questions.
 - **Advanced** - Pick the tools one by one, area by area. Every area has **All** and **None** buttons at the top to turn the whole area on or off, and you toggle each tool with Space.
-- **Extra** - A search box over the BlackArch repository (5000+ packages) plus the AI add-ons (promptfoo, Ghidra MCP, fourfold, Cloudflare audit, Trail of Bits, Burp MCP). Type to filter, Space to mark, Enter to finish. Marked packages are installed with `pacman` at the end.
+- **Extra** - A search box and [BlackArch's own areas](#extra-browsing-blackarch) (web, recon, scanner, exploit, fuzzing, reversing, ...) over the BlackArch repository (5000+ packages), plus the AI add-ons (promptfoo, Ghidra MCP, fourfold, Cloudflare audit, Trail of Bits, Burp MCP). Pick an area with `←` `→`, type to filter inside it, `Space` to mark, `Enter` to finish. Marked packages are installed with `pacman` at the end. Packages that are already one of the lab's tools are marked `lab` and picked as that tool.
 
-Keys: `↑` `↓` to move, `Space` to pick, `Enter` to confirm, `a` for all, `Esc` to go back, `q` to quit without installing anything. In the Extra search, letters go into the search box.
+  `Extra` has its own entry on the first screen, and both Auto and Advanced offer it at the end.
+
+Keys: `↑` `↓` to move, `Space` to pick, `Enter` to confirm, `a` for all, `Esc` to go back, `q` to quit without installing anything. In the Extra search, letters go into the search box and `←` `→` (or `Tab`) change the area.
+
+### Extra: browsing BlackArch
+
+The Extra screen has BlackArch's areas as a bar at the top, biggest first:
+
+```
+all 5017  scanner 674  recon 495  [web 451]  exploit 327  networking 296  cracking 238 ›
+Search: bur▏   1 of 451
+▌ ○ burpsuite                   lab
+```
+
+Pick **web** and you see its 451 packages, type `bur` and only the ones with that in the name stay. The tag on the right is its area, or `lab` when the package is already one of the lab's tools (picking it marks the tool, so you don't get it twice).
+
+The areas are BlackArch's own groups (`blackarch-webapp`, `blackarch-recon`, ...): `all`, `scanner`, `recon`, `web`, `exploit`, `networking`, `cracking`, `windows`, `misc`, `fuzzer`, `automation`, `forensic`, `binary`, `crypto`, `reversing`, `social`, `sniffer`, `wireless`, `defense`, `backdoor`, `fingerprint`, `proxy`, `mobile`, `malware`, `code audit`, `dos`, `spoof`, `disassembler`, `radio`, `bluetooth`, `voip`, `tunnel`, `decompiler`, `honeypot`, `debugger`, `config`, `stego`, `ai`, `hardware`, `database`, `wordlist`, `anti forensic`, `automobile`, `packer`, `drone`, `firmware`, `ids`, `keylogger`, `nfc`, `unpacker`, `gpu` and `threat model`.
 
 ### With an AI agent
 
