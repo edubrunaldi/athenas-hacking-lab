@@ -32,7 +32,7 @@ Only the hacking and AI parts are kept: no wallpaper, theme, desktop menu or pre
 
 - Arch Linux or Athena OS, on Intel, AMD or ARM64.
 - A normal user with sudo. A small install has what the script needs, or it installs it first (`pacman -S --noconfirm git curl`).
-- About 25 GB of free disk space. The full lab takes about 12 GB.
+- About 25 GB of free disk space. The full lab, with its wordlists and container images, uses most of it.
 - Docker is installed when you pick Juice Shop, BloodHound or MobSF.
 
 Nothing here changes your desktop, shell, terminal, wallpaper or installed apps.
@@ -63,7 +63,9 @@ bash setup.sh --extra whatweb,nikto  # packages from BlackArch that aren't in th
 
 Packs are the areas: `recon`, `web`, `code`, `exploit`, `passwords`, `networks`, `cloud`, `reversing`, `contracts`, `ai`, `utilities`, and `all`. `all` is every lab tool, and the AI agents are their own pack (`ai`), so `--with all` leaves them out. You can also name single tools: `--with ffuf,nuclei,pi`.
 
-`--extra` takes any package name from the BlackArch repository and installs it with `pacman`. The interactive screen has a search box for the same list.
+`--extra` takes any package name from the BlackArch repository and installs it with `pacman`. The interactive screen has a search box and BlackArch's areas for the same list.
+
+`--status` shows what worked and what failed, `--user` runs only the part that doesn't need `sudo`, and `--version` prints the version.
 
 ### The three ways to set it up
 

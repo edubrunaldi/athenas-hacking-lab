@@ -966,29 +966,30 @@ SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 # Every step, by what it's for. A number is about how many seconds it takes, when that's a lot, so the bar moves evenly.
 # Only the steps the lab installs itself show here; the rest are the pacman packages, in "system-packages".
 GROUPS = [
-    ("System", "system-packages:180 safe-chain:20 own-copy shell-path sandbox go:8"),
+    ("System", "system-packages:180 safe-chain:20 safe-chain-on own-copy shell-path sandbox pip:6 go:8"),
     ("Recon", "katana:25 interactsh:15 hakoriginfinder surf:20"),
-    ("Web", "pphack:6 firepwn:17"),
+    ("Web", "pphack:6 firepwn:17 phpggc"),
     ("Code and secrets", "titus:3 git-dumper:8 gato-x:10 supplyshark:8 jsluice:12 semgrep-rules aura-inspector manspider reset-tolkien:15 schemathesis:9 sj snowpick vespasian:18 hadrian:8"),
     ("Office networks", "traitor-amd64 traitor-386"),
     ("Cloud", "cloudfox:6"),
     ("Computers", "lse defihacklabs:3"),
-    ("Apps and phones", "frida-tools:5 frida-scripts:5 hermes-dec blutter"),
+    ("Apps and phones", "pwndbg frida-tools:5 frida-scripts:5 hermes-dec blutter"),
     ("Crypto", "slither-analyzer:11 heimdall:110"),
     ("AI", "pi:14 claude-code:20 codex:20 node:6 promptfoo:45 ghidra-mcp:8 fourfold cloudflare-audit"),
     ("Lists", "assetnote:17 nuclei-templates:9 cyberchef"),
 ]
-ALWAYS = {"system-packages", "safe-chain", "own-copy", "shell-path", "sandbox"}
-REQ = {"traitor-amd64": "traitor", "traitor-386": "traitor", "semgrep-rules": "semgrep", "node": "promptfoo", "slither-analyzer": "slither"}
+ALWAYS = {"system-packages", "safe-chain", "safe-chain-on", "own-copy", "shell-path", "sandbox"}
+REQ = {"traitor-amd64": "traitor", "traitor-386": "traitor", "semgrep-rules": "semgrep", "node": "promptfoo", "slither-analyzer": "slither", "nuclei-templates": "nuclei", "frida-tools": "frida"}
 GO = {"katana", "hakoriginfinder", "interactsh", "surf", "jsluice", "snowpick", "vespasian", "hadrian"}
+PY = {"git-dumper", "reset-tolkien", "schemathesis", "slither", "frida", "hermes-dec", "gato-x", "aura-inspector", "manspider", "supplyshark", "ghidra-mcp"}
 STEPS, TITLE = {}, {}
 for title, names in GROUPS:
     for n in names.split():
         n, _, w = n.partition(":")
         if n not in ALWAYS:
-            if n == "go":
-                if not set(PICKS) & GO: continue
-            elif REQ.get(n, n) not in PICKS: continue
+            if n == "go" and not set(PICKS) & GO: continue
+            if n == "pip" and not set(PICKS) & PY: continue
+            if n not in ("go", "pip") and REQ.get(n, n) not in PICKS: continue
         STEPS[n], TITLE[n] = int(w or 2), title
 
 
