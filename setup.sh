@@ -213,8 +213,8 @@ add_extra() {  # add_extra PKG,PKG...   BlackArch packages to install too. The l
 
 [ "$(uname -s)" = Linux ] || { echo "Run this on Linux. It can't set up $(uname -s) itself."; exit 1; }
 case $(uname -m) in
-  x86_64)        GOARCH=amd64 UARCH=x86_64 ;;
-  aarch64|arm64) GOARCH=arm64 UARCH=aarch64 ;;
+  x86_64)        GOARCH=amd64 UARCH=x86_64  XARCH=x64 ;;
+  aarch64|arm64) GOARCH=arm64 UARCH=aarch64 XARCH=arm64 ;;
   *) echo "This needs a 64-bit Intel, AMD or ARM CPU. This one is $(uname -m)."; exit 1 ;;
 esac
 
@@ -535,7 +535,7 @@ rust_tool() {                                     # rust_tool OWNER/REPO PACKAGE
 }
 node_() {   # for promptfoo: the system's Node can be too old, so this gets the official one, in a folder of its own
   local d=$HOME/.local/node sha file t; t=$(mktemp -d "$STATE/tmp/node.XXXX")
-  read -r sha file < <(wget -qO- https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | grep "linux-$UARCH\.tar\.xz$"); [ -n "$file" ]
+  read -r sha file < <(wget -qO- https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | grep "linux-$XARCH\.tar\.xz$"); [ -n "$file" ]
   if [ "$(cat "$STATE/versions/node" 2>/dev/null)" != "$file" ]; then
     wget -nv --tries=3 -O "$t/$file" "https://nodejs.org/dist/latest-v24.x/$file"; (cd "$t"; echo "$sha  $file" | sha256sum -c --quiet)
     mkdir "$t/node"; tar -xf "$t/$file" -C "$t/node" --strip-components=1; rm -rf "$d"; mv "$t/node" "$d"; echo "$file" > "$STATE/versions/node"
@@ -550,6 +550,7 @@ promptfoo() {   # with npm, like its makers say to. It brings a lot of packages,
   launcher promptfoo "PATH='$HOME/.local/node/bin':\$PATH exec '$d/bin/promptfoo' \"\$@\""
 }
 wheel() { pipx install --force "$1"; }             # a Python package from its makers' own download
+cyberchef_() { tree "$1" cyberchef; ln -sf "$(cd "$TOOLS/cyberchef" && ls CyberChef_v*.html | head -1)" "$TOOLS/cyberchef/CyberChef.html"; }
 ghidra_mcp() {   # two halves: an extension the user adds inside Ghidra, and the command their agent talks to
   release ghidra-mcp bethington/ghidra-mcp "^GhidraMCP-[0-9.]+\.zip$" raw "$TOOLS/ghidra-mcp/GhidraMCP.zip"
   release ghidra-mcp-bridge bethington/ghidra-mcp "^ghidra_mcp_bridge-.*\.whl$" wheel
@@ -609,7 +610,7 @@ firepwn() {   # a web page that has to be built first. Node is only here for tha
   v=$(git ls-remote $GH/0xbigshaq/firepwn-tool HEAD | cut -f1); [ -n "$v" ]
   if [ -e "$d/index.html" ] && [ "$(cat "$STATE/versions/firepwn" 2>/dev/null)" = "$v" ]; then return 0; fi
   t=$(mktemp -d "$STATE/tmp/firepwn.XXXX"); cd "$t"
-  read -r sha file < <(wget -qO- https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | grep "linux-x64\.tar\.xz$")
+  read -r sha file < <(wget -qO- https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | grep "linux-$XARCH\.tar\.xz$")
   wget -nv --tries=3 "https://nodejs.org/dist/latest-v24.x/$file"; echo "$sha  $file" | sha256sum -c --quiet
   mkdir node; tar -xf "$file" -C node --strip-components=1
   git clone -q --depth 1 $GH/0xbigshaq/firepwn-tool src; cd src
@@ -622,7 +623,7 @@ firepwn() {   # a web page that has to be built first. Node is only here for tha
   echo "$v" > "$STATE/versions/firepwn"
 }
 safe_chain() {   # it keeps its own files next to its program, so it goes in the folder its makers use
-  release safe-chain AikidoSec/safe-chain "^safe-chain-linux-x64$" raw "$HOME/.safe-chain/bin/safe-chain"
+  release safe-chain AikidoSec/safe-chain "^safe-chain-linux-$XARCH$" raw "$HOME/.safe-chain/bin/safe-chain"
   ln -sf "$HOME/.safe-chain/bin/safe-chain" "$BIN/safe-chain"
 }
 safe_chain_on() {   # checks pip and npm packages before they install. Only turned on once, so it stays off if it's turned off.
